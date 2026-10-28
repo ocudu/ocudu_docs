@@ -11,20 +11,24 @@ services:
   docusaurus:
     image: node:22
     working_dir: /builds/ocudu/ocudu_docs
+    userns_mode: keep-id
     volumes:
-      - ./:/builds/ocudu/ocudu_docs
+      - ./:/builds/ocudu/ocudu_docs:Z
+      - ocudu_docs_node_modules:/builds/ocudu/ocudu_docs/node_modules:Z
       # Static documentation from other OCUDU repositories
-      - ${OCUDU_GROUP_PATH}/ocudu/build_doxygen/docs/doxygen/html:/builds/ocudu/ocudu_docs/static/doxygen:ro
+      - ${OCUDU_GROUP_PATH}/ocudu/build_doxygen/docs/doxygen/html:/builds/ocudu/ocudu_docs/static/doxygen:ro,Z
       # Source repo, read by scripts/sync-source-docs.js to build the Codebase Guide
-      - ${OCUDU_GROUP_PATH}/ocudu:/builds/ocudu/ocudu_docs/docs/ocudu:ro
+      - ${OCUDU_GROUP_PATH}/ocudu:/builds/ocudu/ocudu_docs/docs/ocudu:ro,Z
     ports:
       - "3001:3000"
     stop_grace_period: 1s
-    user: "1000:1000"
     command: >
       sh -c "
       echo '--- Starting Docusaurus server ---' &&
-      npm install --no-audit --no-fund &&
+      npm ci --no-audit --no-fund &&
       npm run clear &&
       npm run start -- --host 0.0.0.0 --poll 1000
       "
+
+volumes:
+  ocudu_docs_node_modules:

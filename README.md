@@ -26,6 +26,17 @@ docker compose -f docker-compose.yml up
 
 **Access:** [http://localhost:3001](http://localhost:3001)
 
+### Podman note
+
+If you run the stack with `podman compose`, the bind mounts must be writable inside a rootless container on SELinux systems. The compose file is configured with `:Z` relabeling and a named `node_modules` volume for that reason. If you previously started the stack before those options were present, remove any stale container/volume state and start again:
+
+```bash
+podman compose -f docker-compose.yml down -v
+podman compose -f docker-compose.yml up
+```
+
+The container uses `npm ci`, so `package-lock.json` must stay in sync with `package.json`.
+
 ## Docusaurus
 
 ### Automatically rendering of .md files in the repository

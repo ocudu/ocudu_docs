@@ -1,5 +1,6 @@
 ---
-description: Install OCUDU from source on Linux, including hardware drivers and required library dependencies.
+description: Install OCUDU from source on Linux, including clone, build, and configuration options.
+sidebar_position: 1
 ---
 
 import Tabs from '@theme/Tabs';
@@ -7,335 +8,136 @@ import TabItem from '@theme/TabItem';
 
 # Installation
 
-To download and build OCUDU:
+Use this page as the shared entry point for installing OCUDU from source. Platform-specific dependency and package instructions are split into separate guides:
 
-1. Install dependencies
-2. Install RF driver (only required for Split 8 deployments)
-3. Clone the repository
-4. Build the codebase
+- [Ubuntu](./ubuntu.md)
+- [Arch Linux](./arch.md)
+- [Red Hat Enterprise Linux](./rhel.md)
+- [Fedora](./fedora.md)
+
+In general, the installation flow is:
+
+1. Follow your platform guide to install the compiler, libraries, and optional support packages.
+2. Return to this page to clone the repository.
+3. Choose the build configuration that matches your deployment.
+4. Build, test, and install OCUDU.
+
+OCUDU is not packaged for Ubuntu, Fedora, RHEL, or Arch Linux. Always build OCUDU itself from source.
 
 ---
 
 :::note
-OCUDU requires a Linux-based OS with realtime kernel support.
+OCUDU runs on Linux. For production or other latency-sensitive deployments, use a host with realtime kernel support.
 :::
 
 :::tip Coming from srsRAN Project?
 Complete this installation first, then follow the [Migration Guide](/migration/) to port your existing srsRAN Project modifications to OCUDU.
 :::
 
-## Build Tools and Dependencies
+## Platform-specific dependency guides
 
-OCUDU uses CMake and C++17. Recommended build tools:
+Choose the guide that matches your environment:
+
+- **Ubuntu 26.04:** [Installing OCUDU on Ubuntu](./ubuntu.md)
+- **Arch Linux:** [Installing OCUDU on Arch Linux](./arch.md)
+- **Red Hat Enterprise Linux:** [Installing OCUDU on Red Hat Enterprise Linux 10.2](./rhel.md)
+- **Fedora:** [Installing OCUDU on Fedora 44](./fedora.md)
+
+Those pages cover package manager commands, compiler selection, optional UHD / DPDK / ROHC support, and optional distro-specific realtime-kernel notes.
+
+## Common prerequisites
+
+Regardless of platform, OCUDU uses:
 
 - [cmake](https://cmake.org/)
-- [gcc](https://gcc.gnu.org/) (v15.2.0 or later) **OR** [Clang](https://clang.llvm.org/) (v14.0.0 or later)
-
-OCUDU requires these dependencies:
-
+- [gcc](https://gcc.gnu.org/) **15.2.0 or later** or [Clang](https://clang.llvm.org/) **14.0.0 or later**
 - [libsctp](https://github.com/sctp/lksctp-tools)
 - [yaml-cpp](https://github.com/jbeder/yaml-cpp)
 - [mbedTLS](https://www.trustedfirmware.org/projects/mbed-tls/)
-- [A FFT library](#fft-library)
-- Optional requirement: 
-  - [Eigen library](https://libeigen.gitlab.io/) is required for enabling the DOA estimation features (disabled by default);
-  - [GoogleTest](https://github.com/google/googletest/) is only mandatory when building with tests. You can enable test building by using the cmake option -DBUILD_TESTING=On.
+- an FFT library such as FFTW
 
-Install build tools and dependencies:
+Optional dependencies:
 
-<Tabs>
-  <TabItem value="ubuntu" label="Ubuntu 22.04 (or later)" default>
-```bash
-sudo apt-get install cmake make gcc g++ pkg-config libmbedtls-dev libsctp-dev libyaml-cpp-dev libgtest-dev
-```
-  </TabItem>
-  <TabItem value="fedora" label="Fedora">
-```bash
-sudo dnf install cmake make gcc gcc-c++ lksctp-tools-devel yaml-cpp-devel mbedtls-devel gtest-devel
-```
-  </TabItem>
-  <TabItem value="arch" label="Arch Linux">
-```bash
-sudo pacman -S cmake make base-devel mbedtls yaml-cpp lksctp-tools gtest
-```
-  </TabItem>
-</Tabs>
+- [Eigen](https://libeigen.gitlab.io/) for DOA estimation features
+- [GoogleTest](https://github.com/google/googletest/) when building tests with `-DBUILD_TESTING=On`
+- UHD for Split 8 radio support
+- DPDK for kernel-bypass packet I/O
+- ROHC if your deployment enables it
+- ZeroMQ when you want ZMQ-based drivers or simulated connectivity
 
-These packages are optional but recommended:
-
-- [Ccache](https://ccache.dev/): This will help to speed up re-compilation
-- [backward-cpp](https://github.com/bombela/backward-cpp): This library helps to generate more informative backtraces in the stdout if an error occurs during runtime
-
----
-
-## FFT Library
-
-OCUDU requires one of the following libraries for FFT calculation:
-
-- [libfftw](https://www.fftw.org/)
-- [oneMKL](https://www.intel.com/content/www/us/en/developer/tools/oneapi/onemkl.html)
-- [AOCL-FFTZ](https://www.amd.com/en/developer/aocl/fftz.html)
-- [Arm Performance Libraries](https://developer.arm.com/Tools%20and%20Software/Arm%20Performance%20Libraries#Downloads)
-
-### libfftw
-
-<Tabs>
-  <TabItem value="ubuntu" label="Ubuntu 22.04 (or later)" default>
-```bash
-sudo apt-get install libfftw3-dev
-```
-  </TabItem>
-  <TabItem value="fedora" label="Fedora">
-```bash
-sudo dnf install fftw-devel
-```
-  </TabItem>
-  <TabItem value="arch" label="Arch Linux">
-```bash
-sudo pacman -S fftw
-```
-  </TabItem>
-</Tabs>
-
-### oneMKL
-
-<Tabs>
-  <TabItem value="ubuntu" label="Ubuntu 22.04 (or later)" default>
-```bash
-sudo apt update
-sudo apt install -y gpg-agent wget
-wget -O- https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB | gpg --dearmor | sudo tee /usr/share/keyrings/oneapi-archive-keyring.gpg > /dev/null
-echo "deb [signed-by=/usr/share/keyrings/oneapi-archive-keyring.gpg] https://apt.repos.intel.com/oneapi all main" | sudo tee /etc/apt/sources.list.d/oneAPI.list
-sudo apt update
-sudo apt install intel-oneapi-mkl-devel libomp-dev
-```
-  </TabItem>
-</Tabs>
-
-### AOCL-FFTZ
-
-<Tabs>
-  <TabItem value="ubuntu" label="Ubuntu 22.04 (or later)" default>
-```bash
-AOCL_FFTZ_VERSION="5.2"
-sudo apt update && sudo apt install -y wget autoconf automake make libtool
-cd /tmp
-wget --no-check-certificate -O - "https://github.com/amd/aocl-fftz/archive/refs/tags/${AOCL_FFTZ_VERSION}.tar.gz" | tar -xz
-cd aocl-fftz-${AOCL_FFTZ_VERSION}
-cmake -B buildFFTZ
-cmake --build buildFFTZ --target install -j"${nproc}"
-```
-  </TabItem>
-</Tabs>
-
-### ARMPL (for ARM architectures)
-
-<Tabs>
-  <TabItem value="ubuntu" label="Ubuntu 22.04 (or later)" default>
-```bash
-sudo apt update && sudo apt install -y environment-modules wget
-cd /tmp
-wget --no-check-certificate -O - https://developer.arm.com/-/cdn-downloads/permalink/Arm-Performance-Libraries/Version_24.10/arm-performance-libraries_24.10_deb_gcc.tar | tar -x
-cd arm-performance-libraries_24.10_deb/
-./arm-performance-libraries_24.10_deb.sh --accept
-cd ~ && rm -Rf /tmp/arm-performance-libraries_24.10_deb
-source /usr/share/modules/init/bash
-export MODULEPATH=$MODULEPATH:/opt/arm/modulefiles
-module avail
-module load armpl/24.10.0_gcc
-```
-  </TabItem>
-</Tabs>
-
----
-
-## Eigen
-
-:::note
-The Eigen library is only required if you plan to enable the DOA estimation feature, disabled by default. If DOA is not needed, you may skip this step.
-:::
-
-OCUDU relies on the [Eigen library](https://libeigen.gitlab.io/) for linear algebra computations in the DOA (direction of arrival) estimator. The library is available from most distro repositories.
-
-<Tabs>
-  <TabItem value="ubuntu" label="Ubuntu 22.04 (or later)" default>
-```bash
-sudo apt update && sudo apt install libeigen3-dev
-```
-  </TabItem>
-  <TabItem value="fedora" label="Fedora">
-```bash
-sudo dnf install eigen3-devel
-```
-  </TabItem>
-  <TabItem value="arch" label="Arch Linux">
-```bash
-sudo pacman -S eigen
-```
-  </TabItem>
-</Tabs>
-
----
-
-## RF-drivers
-
-:::note
-UHD and/or ZMQ are only required for Split 8 deployments, if you are planning on using a Split 7.2 deployment you may skip this step.
-:::
-
-OCUDU uses RF drivers to support different radio types. Currently, only UHD and ZMQ are supported:
-
-- [UHD](https://github.com/EttusResearch/uhd) (v4.6.0.0)
-- [ZMQ](https://zeromq.org/)
-
----
-
-## Clone and Build
-
-OCUDU supports several build configurations, controlled via CMake flags. The tabs below cover the available options.
-
-<Tabs>
-  <TabItem value="vanilla" label="Vanilla Installation" default>
-Clone the OCUDU repository:
+## Clone the repository
 
 ```bash
 git clone https://gitlab.com/ocudu/ocudu.git
-```
-
-Then build the code-base:
-
-```bash
 cd ocudu
 mkdir build
 cd build
+```
+
+## Build options
+
+OCUDU supports multiple build configurations. The default build enables both Split 7.2 and Split 8 support.
+
+<Tabs>
+  <TabItem value="vanilla" label="Vanilla Build" default>
+
+Build OCUDU with the default feature set:
+
+```bash
 cmake ../
-make -j $(nproc)
-make test -j $(nproc)
-```
-
-The binary is at `ocudu/build/apps/gnb/`. To install system-wide:
-
-```bash
+make -j "$(nproc)"
+make test -j "$(nproc)"
 sudo make install
 ```
 
-</TabItem>
+The installed binaries are placed under `/usr/local` unless you set `-DCMAKE_INSTALL_PREFIX`.
 
-<TabItem value="split72" label="Split 7.2 Only Configuration">
+  </TabItem>
 
-:::note
-OCUDU allows for compile time selection of a Split 7.2 or Split 8 configuration. By default, OCUDU builds with both options enabled. If you want to compile with the option to have both Split configurations available, follow the "Vanilla" installation guide.
-:::
+  <TabItem value="split72" label="Split 7.2 Only">
 
-Clone the OCUDU repository:
+Build only the Split 7.2 variant:
 
 ```bash
-git clone https://gitlab.com/ocudu/ocudu.git
-```
-
-Then build the code-base, making sure to pass the correct CMake flag:
-
-```bash
-cd ocudu
-mkdir build
-cd build
 cmake -DDU_SPLIT_TYPE=SPLIT_7_2 ../
-make -j $(nproc)
-make test -j $(nproc)
-```
-
-The binary is at `ocudu/build/apps/gnb/`. To install system-wide:
-
-```bash
+make -j "$(nproc)"
+make test -j "$(nproc)"
 sudo make install
 ```
 
-</TabItem>
+  </TabItem>
 
-<TabItem value="split8" label="Split 8 Only Configuration">
+  <TabItem value="split8" label="Split 8 Only">
 
-:::note
-OCUDU allows for compile time selection of a Split 7.2 or Split 8 configuration. By default, OCUDU builds with both options enabled. If you want to compile with the option to have both Split configurations available, follow the "Vanilla" installation guide.
-:::
-
-Clone the OCUDU repository:
+Build only the Split 8 variant:
 
 ```bash
-git clone https://gitlab.com/ocudu/ocudu.git
-```
-
-Then build the code-base, making sure to pass the correct CMake flag:
-
-```bash
-cd ocudu
-mkdir build
-cd build
-cmake -DDU_SPLIT_TYPE=SPLIT_8  ../
-make -j $(nproc)
-make test -j $(nproc)
-```
-
-The binary is at `ocudu/build/apps/gnb/`. To install system-wide:
-
-```bash
+cmake -DDU_SPLIT_TYPE=SPLIT_8 ../
+make -j "$(nproc)"
+make test -j "$(nproc)"
 sudo make install
 ```
 
-</TabItem>
+  </TabItem>
 
-<TabItem value="zmq" label="ZMQ Enabled Installation">
-On Ubuntu, ZeroMQ development libraries can be installed with:
+  <TabItem value="zmq" label="ZeroMQ Enabled">
 
-```bash
-sudo apt-get install libzmq3-dev
-```
-
-Alternatively, ZeroMQ can also be built from source.
-
-Install libzmq:
+If your platform guide installed the ZeroMQ development packages, enable ZMQ support at configure time:
 
 ```bash
-git clone https://github.com/zeromq/libzmq.git
-cd libzmq
-./autogen.sh
-./configure
-make
+cmake ../ \
+  -DENABLE_EXPORT=ON \
+  -DENABLE_ZEROMQ=ON
+make -j "$(nproc)"
+make test -j "$(nproc)"
 sudo make install
-sudo ldconfig
-```
-
-Install czmq:
-
-```bash
-git clone https://github.com/zeromq/czmq.git
-cd czmq
-./autogen.sh
-./configure
-make
-sudo make install
-sudo ldconfig
-```
-
-With dependencies installed, build OCUDU:
-
-:::warning
-If you have already built and installed OCUDU prior to installing ZMQ and other dependencies you will have to re-build to ensure the ZMQ drivers have been recognized correctly.
-:::
-
-```bash
-git clone https://gitlab.com/ocudu/ocudu.git
-cd ocudu
-mkdir build
-cd build
-cmake ../ -DENABLE_EXPORT=ON -DENABLE_ZEROMQ=ON
-make -j`nproc`
 ```
 
 :::note
-ZeroMQ is disabled by default, this is enabled when running `cmake` by including `-DENABLE_EXPORT=ON -DENABLE_ZEROMQ=ON`.
+ZeroMQ is disabled by default. Enable it by passing `-DENABLE_EXPORT=ON -DENABLE_ZEROMQ=ON` to `cmake`.
 :::
 
-Verify ZMQ was detected in the cmake output:
+Verify ZMQ was detected in the CMake output:
 
 ```bash
 ...
@@ -346,13 +148,99 @@ Verify ZMQ was detected in the cmake output:
 ...
 ```
 
-</TabItem>
+  </TabItem>
 
+  <TabItem value="full" label="UHD + DPDK + ZMQ">
+
+If your deployment uses UHD, DPDK, and ZeroMQ together, configure them explicitly:
+
+```bash
+cmake ../ \
+  -DENABLE_UHD=ON \
+  -DENABLE_ZEROMQ=ON \
+  -DENABLE_EXPORT=ON \
+  -DENABLE_DPDK=ON \
+  -DBUILD_TESTING=On
+make -j "$(nproc)"
+make test -j "$(nproc)"
+sudo make install
+```
+
+Set `UHD_DIR`, `DPDK_DIR`, or `ROHC_DIR` in the shell before running `cmake` if those components were installed under non-standard prefixes.
+
+  </TabItem>
 </Tabs>
 
-See [Running OCUDU](../running/running.md) for configuration and next steps.
+## Configuration-related options
 
----
+The most common CMake configuration options are:
+
+- `-DDU_SPLIT_TYPE=SPLIT_7_2` to build only the Split 7.2 configuration
+- `-DDU_SPLIT_TYPE=SPLIT_8` to build only the Split 8 configuration
+- `-DENABLE_EXPORT=ON` to enable exported interfaces required by some integrations
+- `-DENABLE_ZEROMQ=ON` to enable ZeroMQ support
+- `-DENABLE_UHD=ON` to enable UHD radio support
+- `-DENABLE_DPDK=ON` to enable DPDK support
+- `-DBUILD_TESTING=On` to build unit tests
+- `-DCMAKE_INSTALL_PREFIX=<path>` to change the install destination
+
+For optional dependencies installed under `/opt` or another non-standard location, export the matching variables before configuration, for example:
+
+```bash
+export ROHC_DIR=/opt/rohc
+export UHD_DIR=/opt/uhd/4.9.0.1
+export DPDK_DIR=/opt/dpdk/25.11.2
+```
+
+## Installation notes
+
+The `gnb` binary is built under:
+
+```text
+ocudu/build/apps/gnb/
+```
+
+On hosts with limited RAM, reduce the parallelism:
+
+```bash
+cmake --build . --target gnb -j1
+```
+
+If you installed or changed optional dependencies after an earlier build, delete the build directory or re-run CMake before compiling again so dependency detection is refreshed.
+
+## File capabilities for non-root deployments
+
+If you plan to run `gnb` or `odu` as a **non-root** user and still need realtime scheduling, locked memory, or performance-sensitive packet-processing features, set file capabilities after installation:
+
+```bash
+sudo setcap cap_sys_nice,cap_ipc_lock,cap_perfmon+p /usr/local/bin/gnb
+sudo setcap cap_sys_nice,cap_ipc_lock,cap_perfmon+p /usr/local/bin/odu
+getcap /usr/local/bin/gnb /usr/local/bin/odu
+```
+
+These capabilities are typically needed when a non-root process must:
+
+- use realtime scheduling policies and priorities (`cap_sys_nice`)
+- lock memory to avoid paging (`cap_ipc_lock`)
+- access performance-monitoring features used by some optimized deployments (`cap_perfmon`)
+
+You can usually **skip** this step when:
+
+- you run `gnb` or `odu` as `root`
+- your systemd unit already grants equivalent capabilities
+- your container runtime already provides the required privileges
+- your deployment does not need those privileged runtime features
+
+If you install to a custom prefix with `-DCMAKE_INSTALL_PREFIX`, update the paths in the `setcap` commands accordingly.
+
+## Next steps
+
+After installation:
+
+- continue to [Running OCUDU](/user_manual/running/) for runtime setup
+- consult your platform page again if you need distro-specific UHD / DPDK / ROHC troubleshooting
+- use the configuration reference for deployment-specific YAML settings
+
 
 ## Vector Tests
 
