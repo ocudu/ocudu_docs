@@ -108,6 +108,15 @@ module.exports = {
                 'integrations/switches_and_timing/netgear',
               ],
             },
+            {
+              type: 'category',
+              label: 'Test Equipment',
+              collapsed: true,
+              link: { type: 'doc', id: 'integrations/test_equipment/index' },
+              items: [
+                'integrations/test_equipment/viavi_tm500',
+              ],
+            },
             'integrations/report_an_integration',
           ],
         },

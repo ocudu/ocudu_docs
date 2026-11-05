@@ -1,0 +1,188 @@
+# SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
+# SPDX-License-Identifier: BSD-3-Clause-Open-MPI
+
+# Example config for a Viavi TM500 acting as O-RAN 7.2 RU and UE emulator. Single cell, TDD, band n78, 100 MHz, 4T4R.
+# TDD pattern DDDDDDDSUU (10 slots), used for the peak throughput test cases.
+# This config was used to run the TIFG end-to-end test cases for single cell scenarios.
+# Should the config not start as expected, please refer to the documentation for more details on the configuration options:
+# https://docs.ocudu.org/user_manual/config_reference/
+
+gnb_id: 3585
+
+cu_cp:
+  inactivity_timer: 30
+  enable_rrc_inactive: true
+  t380: 10                            # RRC inactive periodic RNA update timer, in minutes.
+  max_nof_ues: 1400
+  max_nof_drbs_per_ue: 16
+  amf:
+    addrs: 172.116.30.81              # The address of the AMF (TM500 core emulator). Adjust to your setup.
+    bind_addrs: 172.116.30.51         # A local IP that the gNB binds to for traffic from the AMF.
+    sctp_init_max_attempts: 6
+    sctp_max_init_timeo: 3000
+    supported_tracking_areas:
+      - tac: 1
+        plmn_list:
+          - plmn: "00101"
+            tai_slice_support_list:
+              - sst: 1
+                sd: 0x000001
+              - sst: 2
+                sd: 0x000002
+  security:
+    integrity: required
+    confidentiality: required
+    nea_pref_list: nea0,nea2,nea1,nea3
+    nia_pref_list: nia2,nia1,nia3
+
+cu_up:
+  ngu:
+    gtpu:
+      reordering_timer: 5
+      ignore_ue_ambr: true
+    socket:
+      - bind_addr: 172.116.30.61      # Local IP used for N3 (GTP-U) traffic towards the UPF. Adjust to your setup.
+        bind_interface: eno12399np0.50
+        ext_addr: 172.116.30.61
+
+buffer_pool:
+  nof_segments: 1048576
+
+ru_ofh:
+  t1a_max_cp_dl: 500
+  t1a_min_cp_dl: 268
+  t1a_max_cp_ul: 350
+  t1a_min_cp_ul: 220
+  t1a_max_up: 350
+  t1a_min_up: 70
+  ta4_max: 1000
+  ta4_min: 10
+  is_prach_cp_enabled: true
+  ignore_ecpri_payload_size: true
+  compr_method_ul: bfp
+  compr_bitwidth_ul: 9
+  compr_method_dl: bfp
+  compr_bitwidth_dl: 9
+  compr_method_prach: bfp
+  compr_bitwidth_prach: 9
+  enable_ul_static_compr_hdr: true
+  enable_dl_static_compr_hdr: true
+  warn_unreceived_ru_frames: never    # The TM500 RU emulation is not running between test cases.
+  iq_scaling: 20
+  cells:
+    - network_interface: 0000:a1:02.0 # PCI address of the DPDK-bound VF used for the fronthaul.
+      ru_mac_addr: 58:a2:e1:61:a2:53  # MAC address of the TM500 fronthaul port.
+      du_mac_addr: 6c:fe:54:04:77:70  # MAC address of the DU fronthaul interface.
+      vlan_tag_cp: 330
+      vlan_tag_up: 330
+      prach_port_id: [4, 5, 6, 7]
+      dl_port_id: [0, 1, 2, 3]
+      ul_port_id: [0, 1, 2, 3]
+      check_link_status: true
+
+hal:
+  eal_args: "--lcores (0-1)@(64-127)" # Adjust the CPU set to the NUMA node of the fronthaul NIC.
+
+cell_cfg:
+  dl_arfcn: 647004
+  band: 78
+  channel_bandwidth_MHz: 100
+  common_scs: 30
+  plmn: "00101"
+  tac: 1
+  pci: 1
+  nof_antennas_dl: 4
+  nof_antennas_ul: 4
+  sib:
+    t300: 1000
+    t301: 2000
+    t310: 1000
+    t319: 1000
+    t311: 3000
+    n310: 1
+    n311: 1
+    si_window_length: 40
+    si_sched_info:
+      - si_period: 64
+        sib_mapping:
+          - 2
+    sib2:
+      q_hyst: 3
+      thresh_serving_low_p: 0
+      cell_reselection_priority: 6
+      q_rx_lev_min: -70
+      s_intra_search_p: 62
+      t_reselection_nr: 1
+  ssb:
+    ssb_period: 20
+    ssb_block_power_dbm: -16
+  prach:
+    prach_config_index: 159
+    prach_root_sequence_index: 1
+    zero_correlation_zone: 0
+  pucch:
+    sr_period_ms: 40
+  ul_common:
+    max_ul_grants_per_slot: 128
+    max_pucchs_per_slot: 120
+  pusch:
+    max_puschs_per_slot: 16
+    olla_target_bler: 0.1
+    olla_snr_inc_step: 0.05
+    olla_max_snr_offset: 20
+    p0_nominal_with_grant: -76        # Adjust to the attenuation of your setup.
+    max_consecutive_kos: 1000
+  ta:
+    ta_target: 0
+  csi:
+    csi_rs_period: 80
+  pdsch:
+    max_pdschs_per_slot: 16
+    max_alloc_attempts: 16
+    olla_target_bler: 0.1
+    olla_cqi_inc_step: 0.05
+    olla_max_cqi_offset: 10
+    max_consecutive_kos: 1000
+  tdd_ul_dl_cfg:
+    dl_ul_tx_period: 10
+    nof_dl_slots: 7
+    nof_dl_symbols: 10
+    nof_ul_slots: 2
+    nof_ul_symbols: 0
+
+expert_phy:
+  max_proc_delay: 4
+  pusch_dec_max_iterations: 4
+
+expert_execution:
+  threads:
+    main_pool:
+      nof_threads: 40
+
+log:
+  filename: /tmp/gnb.log
+  all_level: warning
+
+pcap:
+  mac_enable: false
+  mac_filename: /tmp/gnb_mac.pcap
+  ngap_enable: false
+  ngap_filename: /tmp/gnb_ngap.pcap
+  f1ap_enable: false
+  f1ap_filename: /tmp/gnb_f1ap.pcap
+
+metrics:
+  autostart_stdout_metrics: true
+  enable_log: true
+  periodicity:
+    app_usage_report_period: 10000
+    du_report_period: 10000
+    cu_up_report_period: 10000
+    cu_cp_report_period: 10000
+  layers:
+    enable_app_usage: true
+    enable_sched: true
+    enable_sched_ue: true
+    enable_rrc: true
+    enable_ru: true
+    enable_du_proc: true
