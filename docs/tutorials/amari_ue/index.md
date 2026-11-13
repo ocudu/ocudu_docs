@@ -2,6 +2,9 @@
 sidebar_label: Connecting an Amarisoft UE
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Connecting an Amarisoft UE to OCUDU
 
 ## Overview
@@ -9,9 +12,10 @@ sidebar_label: Connecting an Amarisoft UE
 The Amarisoft UE simulator (AmariUE) is a commercial software radio solution that supports the simluation of up to 1000s of UE devices.
 This tutorial outlines how the AmariUE can be used to test and exercise OCUDU. In this example, we will use the open5GS core network to complete the end-to-end 5G network.
 Usually the gNB and UE connect with each other using physical radios for over-the-air transmissions. However, OCUDU also includes support for virtual radios, which
-use the ZeroMQ networking library to transfer radio samples between applications. This approach is very useful for development, testing, debugging, CI/CD or for teaching and demonstrating.
+transfer radio samples between applications over the network, either with the ZeroMQ networking library or as [DIFI](https://dificonsortium.org/) (IEEE-ISTO Std 4900) packets over UDP. This approach is very useful for development, testing, debugging, CI/CD or for teaching and demonstrating.
 
-This tutorial details two example setups: connecting the OCUDU gNB to AmariUE using virtual radios (ZMQ), and using physical radios (USRP B210).
+This tutorial details two example setups: connecting the OCUDU gNB to AmariUE using virtual radios (ZMQ or DIFI), and using physical radios (USRP B210).
+Wherever the two virtual radios differ, the tutorial shows a ZMQ tab and a DIFI tab. Selecting one switches every such section on the page.
 
 ---
 
@@ -24,7 +28,7 @@ For this tutorial, the following hardware and software are used:
 - [Amarisoft UE](https://www.amarisoft.com/technology/ue-simulator/) (2021-09-18 or later)
 - [Two Ettus Research USRP B210s](https://www.ettus.com/all-products/ub210-kit/) (connected over USB3)
 - [Open5GS 5G Core](https://open5gs.org/)
-- [ZeroMQ](https://zeromq.org/)
+- [ZeroMQ](https://zeromq.org/), for the ZMQ-based setup
 
 :::note
 Ideally the USRPs would be connected to a 10 MHz external reference clock or GPSDO, although this is not a strict requirement. We recommend the [Leo Bodnar GPSDO](http://www.leobodnar.com/shop/index.php?main_page=product_info&cPath=107&products_id=234&zenid=5194baec39dbc91212ec4ac755a142b6).
@@ -53,17 +57,22 @@ This tutorial assumes that the 5G Core Network is running on a different machine
 
 ## Installation
 
-### ZeroMQ
-
-To install ZMQ, and build OCUDU such that it is recognized, see the [installation guide](../../user_manual/installation/installation.md).
-
 ### Amarisoft UE
 
 Download the appropriate version of Amarisoft UE and install as per steps provided in its install guide.
 
 This tutorial uses version `2023-02-06` of Amarisoft UE, but it can be any version above `2021-09-18`.
 
-### ZeroMQ driver for Amarisoft UE
+### Virtual radio driver for Amarisoft UE
+
+<Tabs groupId="virtual-radio">
+<TabItem value="zmq" label="ZMQ" default>
+
+#### ZeroMQ
+
+To install ZMQ, and build OCUDU such that it is recognized, see the [installation guide](../../user_manual/installation/installation.md).
+
+#### ZeroMQ driver for Amarisoft UE
 
 :::note
 These steps should only be completed **after** compiling OCUDU as mentioned above, as they require the build files of OCUDU and of the Amarisoft UHD RF frontend driver.
@@ -93,18 +102,82 @@ A symbolic link must be done for the UE application to load the driver. From the
 ln -s ocudu/build/utils/trx_ocudu/libtrx_ocudu.so trx_ocudu.so
 ```
 
+</TabItem>
+<TabItem value="difi" label="DIFI">
+
+#### DIFI driver for Amarisoft UE
+
+:::note
+The DIFI driver needs an Amarisoft UE release whose TRX driver API is version 15, such as the releases from 2025-09-04 to 2026-10-26. With another API version, the UE refuses to load the driver and prints both version numbers.
+:::
+
+Interfacing the Amarisoft UE with OCUDU over DIFI requires a custom TRX driver implemented by SRS, which can be found in OCUDU source files in `ocudu/utils/trx_ocudu_difi`, as shown [here](https://gitlab.com/ocudu/ocudu/-/tree/dev/utils/trx_ocudu_difi).
+The driver is self-contained: unlike the ZMQ driver, it does not need ZeroMQ or an OCUDU build with exported libraries.
+
+The Amarisoft UE release folder, for example `amarisoft.2026-09-11.tar.gz`, should contain a file called `trx_uhd-2026-09-11.tar.gz`. The release folder and the sub-file in question should be uncompressed before proceeding.
+
+First, the driver needs to be compiled, do this by running the following commands from `ocudu/build`:
+
+```bash
+cmake ../ -DENABLE_TRX_DIFI_DRIVER=TRUE -DTRX_DRIVER_DIR=<PATH TO trx_uhd-2026-09-11>
+make trx_ocudu_difi_test
+ctest -R trx_ocudu_difi_test
+```
+
+Make sure CMake finds the file `trx_driver.h` in the specified folder. CMake should print the following:
+
+```bash
+-- Found trx_driver.h in TRX_DRIVER_DIR=/home/user/amarisoft/2026-09-11/trx_uhd-2026-09-11/trx_driver.h
+```
+
+The gNB's DIFI radio is part of the default OCUDU build (`ENABLE_DIFI` is on by default), so no other option is needed.
+
+A symbolic link must be done for the UE application to load the driver. From the Amarisoft UE build folder run the following command:
+
+```bash
+ln -s ocudu/build/utils/trx_ocudu_difi/libtrx_ocudu_difi.so trx_ocudu_difi.so
+```
+
+</TabItem>
+</Tabs>
+
 ---
 
-## ZeroMQ-based Setup
+## Virtual Radio Setup
 
-In this section, we describe the steps required to configure the ZMQ-based RF driver in both gNB and AmariUE.
+In this section, we describe the steps required to configure a virtual radio, ZMQ or DIFI, in both gNB and AmariUE.
 The following diagram presents the setup architecture:
+
+<Tabs groupId="virtual-radio">
+<TabItem value="zmq" label="ZMQ" default>
 
 ![image](assets/zmq_amariue.png)
 
+</TabItem>
+<TabItem value="difi" label="DIFI">
+
+```mermaid
+flowchart LR
+    CORE["Open5GS 5G Core"]
+    GNB["OCUDU gNB<br/>ru_sdr: difi"]
+    UE["AmariUE<br/>rf_driver: ocudu_difi"]
+    CORE <-->|"N2 / N3"| GNB
+    GNB -->|"Downlink: DIFI over UDP<br/>127.0.0.1:4991"| UE
+    UE -->|"Uplink: DIFI over UDP<br/>127.0.0.1:4992"| GNB
+```
+
+The gNB and the UE run on the same host and exchange baseband samples as DIFI data packets, with periodic DIFI context packets describing each stream, over UDP on the loopback interface.
+Each direction uses its own UDP port, and with several antennas each antenna uses its own port as well.
+
+</TabItem>
+</Tabs>
+
 ### Configuration
 
-The following config files were modified to use ZMQ-based RF driver:
+The following config files were modified to use a virtual radio:
+
+<Tabs groupId="virtual-radio">
+<TabItem value="zmq" label="ZMQ" default>
 
 * [gNB FDD band 7 config](assets/gnb_zmq_fdd_n7_10mhz.yml)
 * [gNB TDD band 78 config](assets/gnb_zmq_tdd_n78_10mhz.yml)
@@ -112,6 +185,19 @@ The following config files were modified to use ZMQ-based RF driver:
 * [Single UE config TDD band 78](assets/ue-nr-sa-tdd-n78-zmq-single-ue.cfg)
 * [Multiple UEs config FDD band 7](assets/ue-nr-sa-fdd-n7-zmq-multiple-ues.cfg)
 * [Multiple UEs config TDD band 78](assets/ue-nr-sa-tdd-n78-zmq-multiple-ues.cfg)
+
+</TabItem>
+<TabItem value="difi" label="DIFI">
+
+* [gNB FDD band 7 config](assets/gnb_difi_fdd_n7_10mhz.yml)
+* [gNB TDD band 78 config](assets/gnb_difi_tdd_n78_10mhz.yml)
+* [Single UE config FDD band 7](assets/ue-nr-sa-fdd-n7-difi-single-ue.cfg)
+* [Single UE config TDD band 78](assets/ue-nr-sa-tdd-n78-difi-single-ue.cfg)
+* [Multiple UEs config FDD band 7](assets/ue-nr-sa-fdd-n7-difi-multiple-ues.cfg)
+* [Multiple UEs config TDD band 78](assets/ue-nr-sa-tdd-n78-difi-multiple-ues.cfg)
+
+</TabItem>
+</Tabs>
 
 Details of the modifications made are outlined in following sections.
 
@@ -132,6 +218,9 @@ cu_cp:
               - sst: 1
 ```
 
+<Tabs groupId="virtual-radio">
+<TabItem value="zmq" label="ZMQ" default>
+
 Modify the `ru_sdr` section with IPs from which gNB sends and receives radio samples via ZMQ driver:
 
 ```yaml
@@ -140,7 +229,28 @@ ru_sdr:
   device_args:   tx_port=tcp://10.53.1.1:5000,rx_port=tcp://10.53.1.2:6000
 ```
 
+</TabItem>
+<TabItem value="difi" label="DIFI">
+
+Modify the `ru_sdr` section with the addresses and UDP ports on which the gNB sends and receives radio samples via the DIFI driver, and with the sample rate:
+
+```yaml
+ru_sdr:
+  device_driver: difi
+  device_args:   tx_addr=127.0.0.1,tx_port=4991,rx_addr=127.0.0.1,rx_port=4992
+  srate:         30.72
+```
+
+`tx_addr` and `tx_port` are where the gNB sends the downlink; `rx_addr` and `rx_port` are where it listens for the uplink.
+The DIFI link is sample-locked: the UE takes its timing from the gNB's stream, so both ends must use exactly the same sample rate.
+
+</TabItem>
+</Tabs>
+
 #### Amarisoft UE
+
+<Tabs groupId="virtual-radio">
+<TabItem value="zmq" label="ZMQ" default>
 
 Modify the `rf_driver` section of Amarisoft UE configuration with IPs from which UE sends and receives radio samples via ZMQ driver:
 
@@ -153,6 +263,30 @@ rf_driver: {
   log_level: "info"
 },
 ```
+
+</TabItem>
+<TabItem value="difi" label="DIFI">
+
+Modify the `rf_driver` section of Amarisoft UE configuration with the addresses and UDP ports on which the UE receives and sends radio samples via the DIFI driver:
+
+```cfg
+rf_driver: {
+  name: "ocudu_difi",
+  args: "rx_addr=127.0.0.1,rx_port=4991,tx_addr=127.0.0.1,tx_port=4992,srate=30.72e6",
+},
+```
+
+The arguments take the same form as the gNB's `device_args`, but the ports cross over: the UE receives on the gNB's `tx_port` and sends to the gNB's `rx_port`.
+`srate` is in Hz and must match the gNB's `ru_sdr` `srate`. The [driver README](https://gitlab.com/ocudu/ocudu/-/tree/dev/utils/trx_ocudu_difi) lists the other arguments.
+
+:::note
+The configs place the gNB and the UE on the same host. To run them on two hosts, set `tx_addr` on each end to the other host's address and `rx_addr` to the local one.
+A data packet carries 1920 samples by default, 7708 bytes at 16 bits per IQ component, so either set an MTU of 9000 on both network interfaces, or lower the packet size to fit a 1500-byte MTU with `pkt_samples=360` on both ends.
+Raising `net.core.rmem_max` lets both ends get the UDP receive buffer they request.
+:::
+
+</TabItem>
+</Tabs>
 
 Then, set the gain parameters as follows:
 
@@ -167,11 +301,22 @@ Make sure the CELL_BANDWIDTH matches that on gNB configuration file:
 #define CELL_BANDWIDTH 10
 ```
 
+<Tabs groupId="virtual-radio">
+<TabItem value="zmq" label="ZMQ" default>
+
 Add `sample_rate: 61.44,` in the cell entry under `cells` section:
 
 ```cfg
 sample_rate: 61.44,
 ```
+
+</TabItem>
+<TabItem value="difi" label="DIFI">
+
+Leave `sample_rate` out of the cell entry under `cells` section: the DIFI driver sets the sample rate from its `srate` argument.
+
+</TabItem>
+</Tabs>
 
 Then, set `N_ANTENNA_DL` to 1:
 
@@ -225,25 +370,55 @@ making any changes to the config files.
 
 Run the gNB from its build directory, using the configuration file provided:
 
+<Tabs groupId="virtual-radio">
+<TabItem value="zmq" label="ZMQ" default>
+
 ```bash
-sudo ./apps/gnb/gnb -c gnb_rf_zmq_fdd_n7_10mhz.yml
+sudo ./apps/gnb/gnb -c gnb_zmq_fdd_n7_10mhz.yml
 ```
 
 The console output should be similar to the following:
 
 ```bash
-Available radio types: uhd and zmq.
+--== OCUDU gNB (commit 9c311f7a4a) ==--
 
---== OCUDU gNB (commit 2c67c80) ==--
+Lower PHY in executor sequential baseband mode.
+Available radio types: uhd, zmq, difi and realtime_loopback.
+Cell pci=1, bw=10 MHz, 1T1R, dl_arfcn=536020 (n7), dl_freq=2680.1 MHz, dl_ssb_arfcn=535450, ul_freq=2560.1 MHz
 
-Connecting to AMF on 172.22.0.10:38412
-Cell pci=1, bw=10 MHz, dl_arfcn=536020 (n7), dl_freq=2680.1 MHz, dl_ssb_arfcn=535930, ul_freq=2560.1 MHz
-
-==== gNodeB started ===
-Type <t> to view trace
+Connected to AMF. Supported PLMNs: 00101
+==== gNB started ===
+Type <h> to view help
 ```
 
-The `Connecting to AMF on 172.22.0.10:38412` message indicates that gNB initiated a connection to the core.
+The `Connected to AMF` message indicates that the gNB connected to the core.
+
+</TabItem>
+<TabItem value="difi" label="DIFI">
+
+```bash
+sudo ./apps/gnb/gnb -c gnb_difi_fdd_n7_10mhz.yml
+```
+
+The console output should be similar to the following:
+
+```bash
+--== OCUDU gNB (commit 9c311f7a4a) ==--
+
+Lower PHY in triple executor mode.
+Available radio types: uhd, zmq, difi and realtime_loopback.
+Cell pci=1, bw=10 MHz, 1T1R, dl_arfcn=536020 (n7), dl_freq=2680.1 MHz, dl_ssb_arfcn=535450, ul_freq=2560.1 MHz
+
+Connected to AMF. Supported PLMNs: 00101
+==== gNB started ===
+Type <h> to view help
+```
+
+The `Connected to AMF` message indicates that the gNB connected to the core.
+The gNB starts streaming the downlink at once, whether or not a UE is listening yet, and waits for the UE's uplink stream.
+
+</TabItem>
+</Tabs>
 
 If the connection attempt is successful, the following (or similar) will be displayed on the Open5GS console:
 
@@ -257,6 +432,9 @@ amf      | 04/23 14:38:26.459: [amf] INFO: gNB-N2[172.22.0.1] max_num_of_ostream
 #### Amarisoft UE
 
 Lastly we can launch the UE, with root permissions to create the TUN device.
+
+<Tabs groupId="virtual-radio">
+<TabItem value="zmq" label="ZMQ" default>
 
 ```bash
 /root/ue/lteue /root/ue/config/ue-nr-sa-fdd-n7-zmq-single-ue.cfg
@@ -272,6 +450,28 @@ amariue  | (ue) Cell 0: SIB found
 amariue  | UE PDN TUN iface requested: ue_id: ue1, pdn_id: 0, ifname: ue1-pdn0, ipv4_addr: 192.168.100.2, ipv4_dns: 8.8.4.4, ipv6_local_addr: , ipv6_dns:
 amariue  | Created iface ue1-pdn0 with 192.168.100.2
 ```
+
+</TabItem>
+<TabItem value="difi" label="DIFI">
+
+```bash
+/root/ue/lteue /root/ue/config/ue-nr-sa-fdd-n7-difi-single-ue.cfg
+```
+
+The above command should start the UE and attach it to the core network.
+The DIFI driver first prints the ports and stream format it uses. If UE connects successfully to the network, the following (or similar) should be displayed on the console:
+
+```bash
+DIFI TRX: receive buffer: requested 16 MB, granted 32 MB
+DIFI TRX: rx channel 0: 127.0.0.1:4991, stream 0
+DIFI TRX: tx channel 0: 127.0.0.1:4992, stream 0
+DIFI TRX: started: 30.72 Msps, 1 rx / 1 tx channels, 16-bit big-endian IQ, 1920 samples/packet
+DIFI TRX: scaling: tx float x 32767.0 -> int16 (saturating), rx int16 x 3.05176e-05 -> float
+TODO_UE_DIFI_AMARI_LINES
+```
+
+</TabItem>
+</Tabs>
 
 It is clear that the connection has been made successfully once the UE has been assigned an IP, this is seen in `PDU Session Establishment successful. IP: 192.168.100.2`.
 The NR connection is then confirmed with the `RRC NR reconfiguration successful.` message.
@@ -402,6 +602,9 @@ UDP buffer size:  208 KByte (default)
 
 #### gNB Console Output
 
+<Tabs groupId="virtual-radio">
+<TabItem value="zmq" label="ZMQ" default>
+
 Following console output was taken while performing UL iperf test:
 
 ```default
@@ -420,6 +623,18 @@ pci rnti  cqi  mcs  brate   ok  nok  (%) | pusch  mcs  brate   ok  nok  (%)    b
   1 4601   15   27   5.8k   10    0   0% |  65.5   28   6.7M  278    0   0%  5.45k
 ```
 
+</TabItem>
+<TabItem value="difi" label="DIFI">
+
+Following console output was taken while performing DL and then UL iperf tests. Type `t` in the gNB console to show it:
+
+```default
+TODO_GNB_DIFI_METRICS
+```
+
+</TabItem>
+</Tabs>
+
 #### Packet Capture
 
 * [NGAP packet capture of UE attach scenario](assets/gnb_zmq_ngap.pcap)
@@ -428,8 +643,20 @@ pci rnti  cqi  mcs  brate   ok  nok  (%) | pusch  mcs  brate   ok  nok  (%)    b
 
 The following config files were modified for simulating multiple UEs:
 
+<Tabs groupId="virtual-radio">
+<TabItem value="zmq" label="ZMQ" default>
+
 * [Multiple UEs config FDD band 7](assets/ue-nr-sa-fdd-n7-zmq-multiple-ues.cfg)
 * [Multiple UEs config TDD band 78](assets/ue-nr-sa-tdd-n78-zmq-multiple-ues.cfg)
+
+</TabItem>
+<TabItem value="difi" label="DIFI">
+
+* [Multiple UEs config FDD band 7](assets/ue-nr-sa-fdd-n7-difi-multiple-ues.cfg)
+* [Multiple UEs config TDD band 78](assets/ue-nr-sa-tdd-n78-difi-multiple-ues.cfg)
+
+</TabItem>
+</Tabs>
 
 The main modifications needed are:
 
@@ -454,6 +681,39 @@ When `multi_ue` to false, make sure to have only one entry in `ue_list`.
 :::note
 Make sure to configure all the subscribers through the Open5GS WebUI, before attempting to attach UEs.
 :::
+
+### Higher bandwidth and MIMO with DIFI
+
+DIFI carries each antenna as a stream of its own, on its own UDP port, which makes wide carriers with several antennas practical on a single host.
+The following config files run a 100 MHz TDD cell in band 78 with 2x2 MIMO:
+
+* [gNB TDD band 78 100 MHz 2x2 config](assets/gnb_difi_tdd_n78_100mhz_2x2.yml)
+* [Single UE config TDD band 78 100 MHz 2x2](assets/ue-nr-sa-tdd-n78-difi-100mhz-2x2.cfg)
+
+Compared with the 10 MHz configs, the main modifications are:
+
+- In the gNB, set `channel_bandwidth_MHz: 100`, `nof_antennas_dl: 2` and `nof_antennas_ul: 2`, and raise the sample rate to `srate: 122.88`.
+- In the gNB's `device_args`, give one port per antenna, numbered from 0, in each direction:
+
+```yaml
+ru_sdr:
+  device_driver: difi
+  device_args:   tx_addr=127.0.0.1,tx_port0=4991,tx_port1=4993,rx_addr=127.0.0.1,rx_port0=4992,rx_port1=4994
+  srate:         122.88
+```
+
+- In the UE, list the same ports, crossed over, and the same sample rate:
+
+```cfg
+rf_driver: {
+  name: "ocudu_difi",
+  args: "rx_addr=127.0.0.1,rx_port0=4991,rx_port1=4993,tx_addr=127.0.0.1,tx_port0=4992,tx_port1=4994,srate=122.88e6",
+},
+```
+
+- In the UE, set `CELL_BANDWIDTH` to 100, `N_ANTENNA_DL` to 2 and `n_antenna_ul` to 2, and set `ssb_nr_arfcn` to the `dl_ssb_arfcn` the gNB prints at startup, 629952 for this cell.
+
+TODO_100MHZ_RESULTS
 
 ---
 
@@ -889,9 +1149,24 @@ The RRC connection establishment procedure creates a UE context first. The inact
 
 ## Troubleshooting
 
-### ZMQ setup
+### Virtual radio setup
+
+<Tabs groupId="virtual-radio">
+<TabItem value="zmq" label="ZMQ" default>
 
 Amarisoft UE in ZMQ based setup may not connect to OCUDU if the time between gNB bring up and UE bring up too large. So its advised to run immediately after running gNB for better results.
+
+</TabItem>
+<TabItem value="difi" label="DIFI">
+
+- **The UE does not find the cell.** Check that the ports cross over: the UE's `rx_port` must be the gNB's `tx_port`, and the UE's `tx_port` the gNB's `rx_port`. Check also that `iq_byte_order` is the same on both ends, if set.
+- **The UE does not start, or attaches and then loses sync.** The UE's `srate`, in Hz, must equal the gNB's `ru_sdr` `srate`, in MHz.
+- **The gNB reports a bind error.** A previous gNB or UE may still hold the UDP ports; check with `ss -uln | grep 499` and stop it.
+- **The UE logs `DIFI TRX: unknown argument key`.** The driver rejects keys it does not know rather than ignoring them; check the spelling against the [driver README](https://gitlab.com/ocudu/ocudu/-/tree/dev/utils/trx_ocudu_difi).
+- **The gNB reports overflows, or the UE reports rx discontinuities when it stops.** A few overflows in the gNB log when the UE starts are normal: the gNB has been waiting for an uplink stream that only begins then. If they continue, UDP datagrams are being dropped, usually because the receive buffer is too small for the sample rate. Raise `net.core.rmem_max`, for example with `sudo sysctl -w net.core.rmem_max=33554432`, and, on two hosts, check the MTU.
+
+</TabItem>
+</Tabs>
 
 ### Reference clock for over-the-air
 
