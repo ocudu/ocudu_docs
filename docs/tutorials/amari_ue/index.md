@@ -25,7 +25,7 @@ For this tutorial, the following hardware and software are used:
 
 - PC with Ubuntu 22.04 or later
 - OCUDU CU/DU
-- [Amarisoft UE](https://www.amarisoft.com/technology/ue-simulator/) (2021-09-18 or later)
+- [Amarisoft UE](https://www.amarisoft.com/technology/ue-simulator/) (2021-09-18 or later for ZMQ; 2025-09-04 or later, TRX API version 15, for DIFI)
 - [Two Ettus Research USRP B210s](https://www.ettus.com/all-products/ub210-kit/) (connected over USB3)
 - [Open5GS 5G Core](https://open5gs.org/)
 - [ZeroMQ](https://zeromq.org/), for the ZMQ-based setup
@@ -62,6 +62,7 @@ This tutorial assumes that the 5G Core Network is running on a different machine
 Download the appropriate version of Amarisoft UE and install as per steps provided in its install guide.
 
 This tutorial uses version `2023-02-06` of Amarisoft UE, but it can be any version above `2021-09-18`.
+The DIFI driver requires TRX API version 15, used by Amarisoft UE releases from `2025-09-04` onwards.
 
 ### Virtual radio driver for Amarisoft UE
 
@@ -78,7 +79,7 @@ To install ZMQ, and build OCUDU such that it is recognized, see the [installatio
 These steps should only be completed **after** compiling OCUDU as mentioned above, as they require the build files of OCUDU and of the Amarisoft UHD RF frontend driver.
 :::
 
-Interfacing the Amarisoft UE with OCUDU over ZMQ requires a custom TRX driver implemented by SRS, which can be found in OCUDU source files in `ocudu/utils/trx_ocudu`, as shwon [here](https://gitlab.com/ocudu/ocudu/-/tree/dev/utils/trx_ocudu).
+Interfacing the Amarisoft UE with OCUDU over ZMQ requires a custom TRX driver implemented by SRS, which can be found in OCUDU source files in `ocudu/utils/trx_ocudu`, as shown [here](https://gitlab.com/ocudu/ocudu/-/tree/dev/utils/trx_ocudu).
 
 The Amarisoft UE release folder, `amarisoft.2023-02-06.tar.gz`, should contain a file called `trx_uhd-linux-2023-02-06.tar.gz`. The release folder and the sub-file in question should be uncompressed before proceeding.
 
@@ -277,7 +278,7 @@ rf_driver: {
 ```
 
 The arguments take the same form as the gNB's `device_args`, but the ports cross over: the UE receives on the gNB's `tx_port` and sends to the gNB's `rx_port`.
-`srate` is in Hz and must match the gNB's `ru_sdr` `srate`. The [driver README](https://gitlab.com/ocudu/ocudu/-/tree/dev/utils/trx_ocudu_difi) lists the other arguments.
+`srate` is in Hz and must match the gNB's `ru_sdr` `srate`. The [driver README](https://gitlab.com/ocudu/ocudu/-/blob/dev/utils/trx_ocudu_difi/README.md) lists the other arguments.
 
 :::note
 The configs place the gNB and the UE on the same host. To run them on two hosts, set `tx_addr` on each end to the other host's address and `rx_addr` to the local one.
@@ -403,15 +404,9 @@ sudo ./apps/gnb/gnb -c gnb_difi_fdd_n7_10mhz.yml
 The console output should be similar to the following:
 
 ```bash
---== OCUDU gNB (commit 9c311f7a4a) ==--
-
-Lower PHY in triple executor mode.
-Available radio types: uhd, zmq, difi and realtime_loopback.
 Cell pci=1, bw=10 MHz, 1T1R, dl_arfcn=536020 (n7), dl_freq=2680.1 MHz, dl_ssb_arfcn=535450, ul_freq=2560.1 MHz
-
 Connected to AMF. Supported PLMNs: 00101
 ==== gNB started ===
-Type <h> to view help
 ```
 
 The `Connected to AMF` message indicates that the gNB connected to the core.
@@ -459,16 +454,7 @@ amariue  | Created iface ue1-pdn0 with 192.168.100.2
 ```
 
 The above command should start the UE and attach it to the core network.
-The DIFI driver first prints the ports and stream format it uses. If UE connects successfully to the network, the following (or similar) should be displayed on the console:
-
-```bash
-DIFI TRX: receive buffer: requested 16 MB, granted 32 MB
-DIFI TRX: rx channel 0: 127.0.0.1:4991, stream 0
-DIFI TRX: tx channel 0: 127.0.0.1:4992, stream 0
-DIFI TRX: started: 30.72 Msps, 1 rx / 1 tx channels, 16-bit big-endian IQ, 1920 samples/packet
-DIFI TRX: scaling: tx float x 32767.0 -> int16 (saturating), rx int16 x 3.05176e-05 -> float
-TODO_UE_DIFI_AMARI_LINES
-```
+The DIFI driver first prints the ports and stream format it uses, then the UE finds the cell and attaches as with ZMQ.
 
 </TabItem>
 </Tabs>
@@ -602,9 +588,6 @@ UDP buffer size:  208 KByte (default)
 
 #### gNB Console Output
 
-<Tabs groupId="virtual-radio">
-<TabItem value="zmq" label="ZMQ" default>
-
 Following console output was taken while performing UL iperf test:
 
 ```default
@@ -622,18 +605,6 @@ pci rnti  cqi  mcs  brate   ok  nok  (%) | pusch  mcs  brate   ok  nok  (%)    b
   1 4601   15   27   5.8k   10    0   0% |  65.5   28   9.3M  347    0   0%  10.6k
   1 4601   15   27   5.8k   10    0   0% |  65.5   28   6.7M  278    0   0%  5.45k
 ```
-
-</TabItem>
-<TabItem value="difi" label="DIFI">
-
-Following console output was taken while performing DL and then UL iperf tests. Type `t` in the gNB console to show it:
-
-```default
-TODO_GNB_DIFI_METRICS
-```
-
-</TabItem>
-</Tabs>
 
 #### Packet Capture
 
@@ -713,10 +684,9 @@ rf_driver: {
 
 - In the UE, set `CELL_BANDWIDTH` to 100, `N_ANTENNA_DL` to 2 and `n_antenna_ul` to 2, and set `ssb_nr_arfcn` to the `dl_ssb_arfcn` the gNB prints at startup, 629952 for this cell.
 
-TODO_100MHZ_RESULTS
+The UE and gNB are then run as for the 10 MHz configs. At startup the gNB reports a `2T2R` cell with a 100 MHz bandwidth.
 
 ---
-
 
 ## Over-the-air Setup
 
@@ -1162,7 +1132,7 @@ Amarisoft UE in ZMQ based setup may not connect to OCUDU if the time between gNB
 - **The UE does not find the cell.** Check that the ports cross over: the UE's `rx_port` must be the gNB's `tx_port`, and the UE's `tx_port` the gNB's `rx_port`. Check also that `iq_byte_order` is the same on both ends, if set.
 - **The UE does not start, or attaches and then loses sync.** The UE's `srate`, in Hz, must equal the gNB's `ru_sdr` `srate`, in MHz.
 - **The gNB reports a bind error.** A previous gNB or UE may still hold the UDP ports; check with `ss -uln | grep 499` and stop it.
-- **The UE logs `DIFI TRX: unknown argument key`.** The driver rejects keys it does not know rather than ignoring them; check the spelling against the [driver README](https://gitlab.com/ocudu/ocudu/-/tree/dev/utils/trx_ocudu_difi).
+- **The UE logs `DIFI TRX: unknown argument key`.** The driver rejects keys it does not know rather than ignoring them; check the spelling against the [driver README](https://gitlab.com/ocudu/ocudu/-/blob/dev/utils/trx_ocudu_difi/README.md).
 - **The gNB reports overflows, or the UE reports rx discontinuities when it stops.** A few overflows in the gNB log when the UE starts are normal: the gNB has been waiting for an uplink stream that only begins then. If they continue, UDP datagrams are being dropped, usually because the receive buffer is too small for the sample rate. Raise `net.core.rmem_max`, for example with `sudo sysctl -w net.core.rmem_max=33554432`, and, on two hosts, check the MTU.
 
 </TabItem>
