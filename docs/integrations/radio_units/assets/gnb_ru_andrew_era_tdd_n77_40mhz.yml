@@ -1,0 +1,89 @@
+# SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
+# SPDX-License-Identifier: BSD-3-Clause-Open-MPI
+
+# Example config for the Andrew ERA DAS with ORD card in TDD mode, band n77, 40 MHz bandwidth, 2T2R.
+# The main section of interest is ru_ofh, which contains the configuration of the Open Fronthaul interface.
+
+cu_cp:
+  amf:
+    addr: 127.0.1.100
+    port: 38412
+    bind_addr: 127.0.0.1
+    supported_tracking_areas:
+      - tac: 7
+        plmn_list:
+          - plmn: "90170"
+            tai_slice_support_list:
+              - sst: 1
+
+ru_ofh:
+  t1a_max_cp_dl: 535
+  t1a_min_cp_dl: 286
+  t1a_max_cp_ul: 535
+  t1a_min_cp_ul: 286
+  t1a_max_up: 390
+  t1a_min_up: 80
+  ta4_max: 1200                     # Long-format PRACH arrives up to ~1040 us after its start symbol; 600 makes every PRACH packet late.
+  ta4_min: 25
+  is_prach_cp_enabled: true
+  ignore_ecpri_payload_size: true
+  compr_method_ul: none
+  compr_bitwidth_ul: 16
+  compr_method_dl: none
+  compr_bitwidth_dl: 16
+  compr_method_prach: none
+  compr_bitwidth_prach: 16
+  enable_ul_static_compr_hdr: true
+  enable_dl_static_compr_hdr: true
+  iq_scaling: 1
+  cells:
+    - network_interface: enp25s0f0
+      ru_mac_addr: 00:05:B9:55:14:84
+      du_mac_addr: 3c:fd:fe:c8:dd:80
+      vlan_tag_cp: 1
+      vlan_tag_up: 1
+      prach_port_id: [4, 5]
+      dl_port_id: [0, 1]
+      ul_port_id: [0, 1]
+
+cell_cfg:
+  dl_arfcn: 650000                  # 3750 MHz
+  band: 77
+  channel_bandwidth_MHz: 40
+  common_scs: 30
+  plmn: "90170"
+  tac: 7
+  pci: 123
+  nof_antennas_dl: 2
+  nof_antennas_ul: 2
+
+  tdd_ul_dl_cfg:
+    dl_ul_tx_period: 6
+    nof_dl_slots: 3
+    nof_dl_symbols: 6
+    nof_ul_slots: 2
+    nof_ul_symbols: 4
+    pattern2:
+      dl_ul_tx_period: 4
+      nof_dl_slots: 4
+      nof_dl_symbols: 0
+      nof_ul_slots: 0
+      nof_ul_symbols: 0
+
+  prach:
+    prach_config_index: 9           # Long PRACH format.
+    prach_root_sequence_index: 1
+    zero_correlation_zone: 0
+    # Leave prach_frequency_start unset, so the DU uses its default.
+  pdsch:
+    mcs_table: qam256
+
+log:
+  filename: /tmp/gnb.log
+  all_level: warning
+
+metrics:
+  autostart_stdout_metrics: true
+  enable_log: true
+  layers:
+    enable_ru: true

@@ -57,11 +57,11 @@ An RU is a radio unit built for indoor or outdoor operation with an internal or 
 
 | Device | Placement | CUS | RF | M | Verified by | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
+| [Andrew ERA ORD-Card](andrew_era.md) | Indoor | 🟡 | ⚪ | ⚪ | Vendor | DAS, SW: v26rB. Requires `ta4_max: 1200` for long-format PRACH. |
 | [Benetel RAN550](benetel.md) | Indoor | 🟢 | 🟡 | ⚪ | SRS |  |
 | [Benetel RAN650](benetel.md) | Outdoor | 🟢 | 🟡 | ⚪ | SRS |  |
 | CGI SC-703 (Airspan AV2700) | Indoor | 🟡 | ⚪ | 🟡 | SRS | No manual config, M-plane only, 3.6 to 3.8 GHz, FW: ST70R01B003 |
 | Comba RRU-3510F28A | Outdoor | 🟡 | ⚪ | ⚪ | Community | FW: CT.A06.01.002.06.07.10 |
-| CommScope ERA DAS | n/a | ⚪ | ⚪ | ⚪ | Vendor | DL working, PRACH detection failed. Likely LTE UL frequency shift. |
 | Eridan ER2035 Gen1 40 MHz | Outdoor | 🟡 | ⚪ | ⚪ | Vendor | |
 | [Foxconn RPQN-4800E](foxconn.md) | Indoor | 🟡 | 🟡 | ⚪ | SRS | Vendor-specific OFH config required. |
 | [Foxconn RPQN-7801I](foxconn.md) | Indoor | 🟡 | 🟡 | ⚪ | SRS | Vendor-specific OFH config required. |
