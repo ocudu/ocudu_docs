@@ -72,7 +72,7 @@ An RU is a radio unit built for indoor or outdoor operation with an internal or 
 | MTI G21RRH-46-01B FDD | Outdoor | 🟡 | ⚪ | 🟡 | SRS | FW: 12.20.01 |
 | [Pegatron PR1450-78I](pegatron.md) | Indoor | 🟢 | 🟡 | ⚪ | Community |  |
 | Sera Network ORU-NM4400 24dBm | Outdoor | 🟡 | 🟡 | ⚪ | Community |  |
-| Solid Band7 FDD DAS | n/a | 🟡 | ⚪ | ⚪ | Community |  |
+| [SOLiD 2600F DAS](solid.md) | n/a | 🟡 | ⚪ | 🟡 | Community | Band 7 FDD, 20 MHz 2T2R. M-plane in hierarchical mode. Requires `ta4_max: 1500` for long-format PRACH. |
 | [VVDN n78 indoor RU](vvdn.md) | Indoor | 🟡 | ⚪ | ⚪ | SRS | |
 | WNC R1220 | Indoor | 🟡 | ⚪ | ⚪ | Community | |
 
