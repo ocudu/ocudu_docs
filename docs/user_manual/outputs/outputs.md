@@ -438,7 +438,9 @@ The structured OFH metrics are shown below:
               "on_time": 0,
               "late": 0,
               "earliest_msg_us": 0.0,
-              "latest_msg_us": 0.0
+              "latest_msg_us": 0.0,
+              "prach_earliest_msg_us": 0.0,
+              "prach_latest_msg_us": 0.0
             },
             "ethernet_receiver": {
               "average_throughput_mbps": 0.0,
@@ -542,14 +544,18 @@ The Uplink metrics are structured in the following sections:
 
 The Received packets metrics for Uplink are described in the following table:
 
-| **OFH Uplink cells received packets metrics**   | **Description**                           |
-|-------------------------------------------------|-------------------------------------------|
-| `total`                                         | Total number of received packets.         |
-| `early`                                         | Number of OFH packets received early.     |
-| `on_time`                                       | Number of OFH packets received on time.   |
-| `late`                                          | Number of OFH packets received late.      |
-| `earliest_msg_us`                               | Earliest received packet in microseconds. |
-| `latest_msg_us`                                 | Latest received packet in microseconds.   |
+| **OFH Uplink cells received packets metrics**   | **Description**                                       |
+|-------------------------------------------------|-------------------------------------------------------|
+| `total`                                         | Total number of received packets.                     |
+| `early`                                         | Number of OFH packets received early.                 |
+| `on_time`                                       | Number of OFH packets received on time.               |
+| `late`                                          | Number of OFH packets received late.                  |
+| `earliest_msg_us`                               | Earliest received Uplink data packet in microseconds. |
+| `latest_msg_us`                                 | Latest received Uplink data packet in microseconds.   |
+| `prach_earliest_msg_us`                         | Earliest received PRACH packet in microseconds.       |
+| `prach_latest_msg_us`                           | Latest received PRACH packet in microseconds.         |
+
+The counters include both Uplink data and PRACH packets. PRACH packets are not counted when `ignore_prach_start_symbol` is set. Before metrics version 1.6, `earliest_msg_us` and `latest_msg_us` also included PRACH packets.
 
 The Ethernet receiver metrics for Uplink is described in the following table:
 

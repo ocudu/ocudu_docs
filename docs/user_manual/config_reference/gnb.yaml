@@ -749,10 +749,12 @@ ru_ofh:
   t1a_min_up: 85                                           # Optional UINT (85). Sets the T1a minimum value for user-plane in microseconds. Supported: [0 - 1960].
   ta4_max: 500                                             # Optional UINT (500). Sets the Ta4 maximum value for User-Plane in microseconds. Supported: [0 - 1960].
   ta4_min: 85                                              # Optional UINT (85). Sets the Ta4 minimum value for User-Plane in microseconds. Supported: [0 - 1960].
+  prach_ta4_max: 1810                                      # Optional UINT. Sets the Ta4 maximum value for long format PRACH User-Plane in microseconds. Must be set together with prach_ta4_min. When not set, ta4_max plus the PRACH sequence duration is used. Supported: [0 - 5160].
+  prach_ta4_min: 827                                       # Optional UINT. Sets the Ta4 minimum value for long format PRACH User-Plane in microseconds. Must be set together with prach_ta4_max. When not set, ta4_min is used. Supported: [0 - 5160].
   is_prach_cp_enabled: true                                # Optional BOOLEAN (true). Sets the PRACH control-plane enabled flag. Supported: [false, true].
   ignore_ecpri_seq_id: false                               # Optional BOOLEAN (false). Sets whether to ignore the eCPRI sequence ID field value. Supported: [false, true].
   ignore_ecpri_payload_size: false                         # Optional BOOLEAN (false). Sets whether to ignore the eCPRI payload size field value. Supported: [false, true].
-  ignore_prach_start_symbol: false                         # Optional BOOLEAN (false). Sets whether to ignore the PRACH start symbol in PRACH U-Plane packets. Supported: [false, true].
+  ignore_prach_start_symbol: false                         # Optional BOOLEAN (false). Sets whether to ignore the PRACH start symbol in PRACH U-Plane packets. Also disables the RX window statistics for these packets. Supported: [false, true].
   log_lates_as_warnings: true                              # Optional BOOLEAN (true). Sets late Open Fronthaul events to be logged as warnings. Supported: [false, true].
   warn_unreceived_ru_frames: after_traffic_detection       # Optional TEXT (after_traffic_detection). Sets the policy for warning about unreceived Radio Unit frames. Supported: [never, always, after_traffic_detection].
   compr_method_ul: bfp                                     # Optional TEXT (bfp). Sets the uplink compression method. Supported: [none, bfp, bfp selective, block scaling, mu law, modulation, modulation selective].
@@ -791,10 +793,12 @@ ru_ofh:
       t1a_min_up: 85                                       # Optional UINT (85). Sets T1a minimum value for user-plane. Supported: [0 - 1960].
       ta4_max: 500                                         # Optional UINT (500). Sets the Ta4 maximum value for User-Plane. Supported: [0 - 1960].
       ta4_min: 85                                          # Optional UINT (85). Sets the Ta4 minimum value for User-Plane. Supported: [0 - 1960].
+      prach_ta4_max: 1810                                  # Optional UINT. Sets the Ta4 maximum value for long format PRACH User-Plane. Must be set together with prach_ta4_min. When not set, ta4_max plus the PRACH sequence duration is used. Supported: [0 - 5160].
+      prach_ta4_min: 827                                   # Optional UINT. Sets the Ta4 minimum value for long format PRACH User-Plane. Must be set together with prach_ta4_max. When not set, ta4_min is used. Supported: [0 - 5160].
       is_prach_cp_enabled: true                            # Optional BOOLEAN (true). Sets the PRACH control-plane enabled flag. Supported: [false, true].
       ignore_ecpri_seq_id: false                           # Optional BOOLEAN (false). Sets whether to ignore the eCPRI sequence ID field value. Supported: [false, true].
       ignore_ecpri_payload_size: false                     # Optional BOOLEAN (false). Sets whether to ignore the eCPRI payload size field value. Supported: [false, true].
-      ignore_prach_start_symbol: false                     # Optional BOOLEAN (false). Sets whether to ignore the PRACH start symbol in PRACH U-Plane Packets. Supported: [false, true].
+      ignore_prach_start_symbol: false                     # Optional BOOLEAN (false). Sets whether to ignore the PRACH start symbol in PRACH U-Plane Packets. Also disables the RX window statistics for these packets. Supported: [false, true].
       log_lates_as_warnings: true                          # Optional BOOLEAN (true). Sets late events to be logged as warnings. Supported: [false, true].
       warn_unreceived_ru_frames: after_traffic_detection   # Optional TEXT (after_traffic_detection). Sets the policy for warning about unreceived RU frames. Supported: [never, always, after_traffic_detection].
       compr_method_ul: bfp                                 # Optional TEXT (bfp). Sets the uplink compression method. Supported: [none, bfp, bfp selective, block scaling, mu law, modulation, modulation selective].
