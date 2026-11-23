@@ -28,9 +28,27 @@ interface with unnecessary dependencies reducing recompilations.
 
 ## Use of `namespace`
 
-In a .cpp file, prefer a `using namespace` directive (e.g., `using namespace ocudu;`), placed just after the include list, over
-opening a namespace block (`namespace ocudu { ... }`) that wraps the code of the file. A namespace block spanning the complete file adds an
-extra level of scope that the reader has to keep in mind, and it hides mismatches between declarations and definitions (see below).
+The rule depends on the kind of file.
+
+**Header files.** Declare everything inside a named namespace block (`namespace ocudu { ... }` or a nested one), never
+in the global namespace. Never put a `using namespace` directive in a header: it leaks into every file that includes it.
+
+**.cpp files.** Never open a namespace block that wraps the code of the file (`namespace ocudu { ... }`). It adds an
+extra level of scope that the reader has to keep in mind, and it hides mismatches between declarations and definitions
+(see below). Instead:
+
+1. **Namespaces declared in a header** (`ocudu`, `ocudu::fapi`, or any other namespace that the included headers
+   declare): make their names visible with a `using namespace` directive (e.g., `using namespace ocudu;`), placed just
+   after the include list. Always use the directive for them; never reopen them with a block, not even for a `details`
+   namespace declared in a header.
+2. **Definitions of functions and methods declared in a header**: use the namespace qualifier (see below).
+3. **Functions, variables and constants used only in the file**: mark them `static`, as described in
+   [Linkage of free functions, variables and constants](8_cpp_good_practices.md#linkage-of-free-functions-variables-and-constants).
+   `static` already makes them private to the file, so they do not need to be inside a named namespace and the
+   `using namespace` directive is all the file needs.
+4. **Classes used only in the file**: may be declared in a small anonymous namespace, as described in
+   [Use of Anonymous Namespaces](4_style_aspects_low_level.md#use-of-anonymous-namespaces). This is the only namespace
+   block a .cpp file may open, since the namespace is not declared by any header.
 
 ```cpp
 // Good.
@@ -42,7 +60,7 @@ using namespace ocudu;
 ```
 
 ```cpp
-// Bad.
+// Bad: namespace block wrapping the code of the file.
 #include "foo.h"
 
 namespace ocudu {

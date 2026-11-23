@@ -454,8 +454,12 @@ auto log_config   = [&logger](const du_cell_config& cfg) { logger.info("Cell PCI
 This rule applies to free functions (not class methods) and to variables and constants defined at namespace scope
 (not class members).
 
-1. **Always use a named namespace.** Define every free function, variable and constant inside a named namespace (e.g.,
-   `ocudu` or one of its nested namespaces), never in the global namespace.
+1. **Always use a named namespace in a header file.** Define every free function, variable and constant of a header
+   inside a named namespace (e.g., `ocudu` or one of its nested namespaces), never in the global namespace. In a
+   `.cpp` file this rule is met without opening a namespace block: definitions of entities declared in a header take
+   their namespace from the declaration (use the qualifier, see
+   [Use of `namespace`](3_style_aspects_high_level.md#use-of-namespace)), and entities used only in the file are
+   `static` (rule 2), so they cannot clash with anything.
 2. **In a `.cpp` file, mark them `static`.** Free functions, variables and constants that are only used in that `.cpp`
    file must be declared `static`, which gives them internal linkage.
    - **Do not** put them in an anonymous namespace instead. See
@@ -540,7 +544,15 @@ inline unsigned nof_prbs_for_bandwidth(unsigned nof_subcarriers)
 
 // --- cell_utils.cpp ---
 
+#include "cell_utils.h"
+
+// Bad: namespace block wrapping the code of the file.
 namespace ocudu {
+// ...
+} // namespace ocudu
+
+// Good: using directive, then static helpers.
+using namespace ocudu;
 
 // Bad: a constant only used in this file that is not static.
 constexpr unsigned MAX_NOF_PCIS = 1008;
@@ -568,12 +580,11 @@ static bool is_valid_pci(pci_t pci)
   return pci < MAX_NOF_PCIS;
 }
 
-bool is_valid_cell_config(const cell_configuration& cfg)
+// Good: the qualifier matches the declaration of the header.
+bool ocudu::is_valid_cell_config(const cell_configuration& cfg)
 {
   return is_valid_pci(cfg.pci);
 }
-
-} // namespace ocudu
 ```
 
 ---
@@ -844,6 +855,15 @@ if (std::optional<pdu_session_type_t> pdu_session_type =
 
 Keep the early return with the variable declared in the line before when the variable is used more than once after the
 guard, or when moving the code into the `if` body would nest more than one level of logic inside it.
+
+**Note to keep consistency.** Before applying the init-statement form, check which branch the rest of the file
+uses for the error path. Keep that convention: if the surrounding code handles errors in an early-return guard
+and leaves the success path unindented, do not write a guard with the success path in  the `if` body and the
+error exit in the `else`. Declare the variable in the line before and use the early return instead.
+In the opposite case, where the surrounding code puts the success path in the `if`, follow that. A file
+must not mix both orders for the same kind of check.
+When the file has no clear convention, prefer the early-return form with the error path first.
+When this note conflicts with the rule above on scoping the variable, this note wins.
 
 ---
 
