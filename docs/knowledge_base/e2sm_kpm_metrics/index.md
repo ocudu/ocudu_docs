@@ -82,9 +82,9 @@ Most metrics support the `NO_LABEL` (aggregate) variant only. Where a narrower r
 |---|---|---|---|
 | `RRU.PrbTotDl` | DU | % | Total DL PRBs in the scheduling period; NO_LABEL only |
 | `RRU.PrbTotUl` | DU | % | Total UL PRBs in the scheduling period; NO_LABEL only |
-| `RRU.PrbUsedDl` | DU | — | DL PRBs occupied; NO_LABEL only |
+| `RRU.PrbUsedDl` | DU | — | DL PRBs occupied; NO_LABEL, or Slice ID (S-NSSAI) for the PRBs used by that slice (E2 node level only) |
 | `RRU.PrbAvailDl` | DU | — | DL PRBs available; NO_LABEL only |
-| `RRU.PrbUsedUl` | DU | — | UL PRBs occupied; NO_LABEL only |
+| `RRU.PrbUsedUl` | DU | — | UL PRBs occupied; NO_LABEL, or Slice ID (S-NSSAI) for the PRBs used by that slice (E2 node level only) |
 | `RRU.PrbAvailUl` | DU | — | UL PRBs available; NO_LABEL only |
 
 ### Packet Loss and Success Rates
