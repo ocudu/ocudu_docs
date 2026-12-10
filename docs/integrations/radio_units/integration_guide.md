@@ -541,9 +541,7 @@ O-RU active-alarm-list: faults [<fault-id>]; retiring none
 
 ### Performance management (PM)
 
-:::note
-PM collection needs the `--ru_pm` adapter option, which is not merged yet ([o1_adapter!86](https://gitlab.com/ocudu/ocudu_elements/ocudu_oran_apps/ocudu_o1_adapter/-/merge_requests/86)). Once it is available, add `--ru_pm` to the adapter command line.
-:::
+Add `--ru_pm` to the adapter command line for this step.
 
 1. The adapter reads the measurement capabilities of the RU and requests only the objects it advertises. No `rpc-error` appears.
 2. Notifications arrive every `notification_interval` seconds. Check the interval against the `eventTime` of each `measurement-result-stats` notification in `rpc.log`, since the adapter log timestamps include processing delay.
@@ -559,6 +557,45 @@ Editing ORAN Performance measurements
 Editing ORAN Performance measurement activation
 O-RU performance stream started: 5 samples, e.g. ru.rx-window-stats.RX_ON_TIME
 ```
+
+### Energy saving
+
+To save energy, the adapter sets the TX and RX array carriers of the RU to `SLEEP` in `o-ran-uplane-conf` once every cell is switched off, and back to `ACTIVE` before a cell is switched on again. This step checks that the RU supports both changes. It needs no gNB: `ru_controller.py` from the adapter repository writes the carrier state directly.
+
+Keep the adapter from the steps above running, with every carrier READY. `ru_controller.py` opens a second NETCONF session, so this test needs an RU that accepts NETCONF connections. It does not cover RUs that only perform call home.
+
+1. Put the carriers to sleep:
+
+   ```bash
+   .venv/bin/python src/ru_controller.py \
+     --host <ru-ip> -u <sudo-user> -p <sudo-password> --known-hosts <known-hosts> \
+     --rpc_log energy_saving.log \
+     --activate_carriers --carrier_state SLEEP
+   ```
+
+2. Wake them up again. Every carrier reports READY:
+
+   ```bash
+   .venv/bin/python src/ru_controller.py \
+     --host <ru-ip> -u <sudo-user> -p <sudo-password> --known-hosts <known-hosts> \
+     --rpc_log energy_saving.log \
+     --activate_carriers --carrier_state ACTIVE --wait-carriers-ready 120
+   ```
+
+You will see output similar to the following:
+
+```text
+Editing ORAN Uplane carriers SLEEP
+```
+
+```text
+Editing ORAN Uplane carriers ACTIVE
+Carrier activation receipt: Rx-Array-Carrier-00=READY, ..., Tx-Array-Carrier-03=READY
+```
+
+A sleeping carrier still reports READY. To confirm that the carriers were asleep, check `energy_saving.log`: the second command reads them before its edit, and each one shows `<active>SLEEP</active>`.
+
+If the RU rejects `SLEEP`, the first command fails and the `rpc-error` is in `energy_saving.log`. Repeat the test with `--carrier_state INACTIVE`, which the adapter falls back to in that case. Do not restart the adapter while the carriers are asleep, because a sleeping carrier rejects the provisioning edits.
 
 ### Hybrid M-plane architecture
 
@@ -583,6 +620,7 @@ Software download and activation are not supported by the O1 adapter yet. Use th
 
 - [ ] CM: the RU carries traffic when configured only over the M-plane, and is provisioned again after a reset. Report M 🟡.
 - [ ] FM and PM: alarms are raised and cleared, and counters are reported and consistent with the DU OFH metrics. Report M 🟢.
+- [ ] Energy saving (optional): the carriers go to `SLEEP`, or to `INACTIVE` if the RU rejects `SLEEP`, and back to READY. Record in the report which of the two the RU supports.
 
 ## When the RU does not interoperate
 
