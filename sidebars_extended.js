@@ -76,6 +76,7 @@ module.exports = {
               items: [
                 'integrations/radio_units/integration_guide',
                 'integrations/radio_units/benetel',
+                'integrations/radio_units/eridan',
                 'integrations/radio_units/foxconn',
                 'integrations/radio_units/lions',
                 'integrations/radio_units/liteon',

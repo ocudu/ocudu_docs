@@ -1,0 +1,108 @@
+# SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
+# SPDX-License-Identifier: BSD-3-Clause-Open-MPI
+
+# Example config for the Eridan ER2035 outdoor RU in TDD mode, band n48, 40 MHz bandwidth, 2T2R.
+# The main section of interest is ru_ofh, which contains the configuration of the Open Fronthaul interface.
+
+cu_cp:
+  amf:
+    addrs: 127.0.1.100
+    port: 38412
+    bind_addrs: 127.0.0.1
+    supported_tracking_areas:
+      - tac: 1
+        plmn_list:
+          - plmn: "00101"
+            tai_slice_support_list:
+              - sst: 1
+
+ru_ofh:
+  t1a_max_cp_dl: 535
+  t1a_min_cp_dl: 495
+  t1a_max_cp_ul: 300
+  t1a_min_cp_ul: 220
+  t1a_max_up: 390
+  t1a_min_up: 315
+  ta4_max: 1300
+  ta4_min: 114
+  is_prach_cp_enabled: true
+  compr_method_ul: none
+  compr_bitwidth_ul: 16
+  compr_method_dl: none
+  compr_bitwidth_dl: 16
+  compr_method_prach: none
+  compr_bitwidth_prach: 16
+  enable_ul_static_compr_hdr: true
+  enable_dl_static_compr_hdr: true
+  ru_reference_level_dBFS: 0
+  subcarrier_rms_backoff_dB: 8.8
+  cells:
+    - network_interface: "0000:01:00.2"   # PCI address of the DPDK-bound interface (SR-IOV VF in the tested setup).
+      enable_promiscuous: true
+      mtu: 1500
+      ru_mac_addr: 8c:1f:64:xx:xx:xx
+      du_mac_addr: 00:11:22:33:44:55
+      vlan_tag_cp: 11
+      vlan_tag_up: 11
+      prach_port_id: [2, 3]
+      dl_port_id: [0, 1]
+      ul_port_id: [0, 1]
+
+cell_cfg:
+  dl_arfcn: 643452
+  band: 48
+  channel_bandwidth_MHz: 40
+  common_scs: 30
+  plmn: "00101"
+  tac: 1
+  pci: 2
+  nof_antennas_dl: 2
+  nof_antennas_ul: 2
+  ssb:
+    ssb_block_power_dbm: -7
+  prach:
+    prach_config_index: 159
+    prach_root_sequence_index: 2
+    zero_correlation_zone: 0
+  pdsch:
+    dmrs_additional_position: 2
+    mcs_table: qam256
+    olla_target_bler: 0.005
+  pucch:
+    min_k1: 4
+  pusch:
+    min_k2: 4
+    dmrs_additional_position: 2
+    olla_max_snr_offset: 20
+    olla_target_bler: 0.1
+    olla_snr_inc_step: 0.05
+    mcs_table: qam256
+    max_rank: 2
+  tdd_ul_dl_cfg:
+    dl_ul_tx_period: 10
+    nof_dl_slots: 7
+    nof_dl_symbols: 6
+    nof_ul_slots: 2
+    nof_ul_symbols: 4
+  srs:
+    type_enabled: periodic
+    period_ms: 20
+
+hal:
+  eal_args: "--lcores (0-1)@(2-9) -a 0000:01:00.2 --file-prefix gnb"
+
+expert_execution:
+  threads:
+    main_pool:
+      nof_threads: 4
+
+log:
+  filename: /tmp/gnb.log
+  all_level: warning
+  ofh_level: error
+
+metrics:
+  autostart_stdout_metrics: true
+  enable_log: true
+  layers:
+    enable_ru: true

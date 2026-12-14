@@ -1,0 +1,42 @@
+# SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
+# SPDX-License-Identifier: BSD-3-Clause-Open-MPI
+
+# O1 adapter provision profile for the Eridan ER2035, band n48, 40 MHz, 2T2R, uncompressed IQ.
+# Matches gnb_ru_eridan_er2035_tdd_n48_40mhz.yml.
+
+interface:
+  ru_mac_addr: "8c:1f:64:xx:xx:xx"
+  vlan: 11
+  base_interface: eth1
+  l2_mtu: 1500
+processing:
+  ru_mac_addr: "8c:1f:64:xx:xx:xx"
+  du_mac_addr: "00:11:22:33:44:55"
+  vlan: 11
+endpoint:
+  iq_bitwidth: 16
+  compression_type: STATIC
+  num_prb: 106
+  frame_structure: 193
+  prach_frame_structure: 193
+  prach_num_prb: 106
+  tx_endpoints:    [{name: tx-endpoint-1, eaxc_id: 0}, {name: tx-endpoint-2, eaxc_id: 1}]
+  rx_endpoints:    [{name: rx-endpoint-1, eaxc_id: 0}, {name: rx-endpoint-2, eaxc_id: 1}]
+  # Listed in reverse order so that each PRACH endpoint is linked to the carrier of its own RX array.
+  prach_endpoints: [{name: rx-endpoint-4, eaxc_id: 3}, {name: rx-endpoint-3, eaxc_id: 2}]
+carrier:
+  dl_arfcn: 643452
+  dl_freq: 3651780000
+  ul_arfcn: 643452
+  ul_freq: 3651780000
+  tx_gain: 23
+  rf_bandwidth_hz: 40000000
+tdd:
+  scs_khz: 30
+  dl_ul_tx_period: 10
+  nof_dl_slots: 7
+  nof_dl_symbols: 6
+  nof_ul_slots: 2
+  nof_ul_symbols: 4
+activation: {state: ACTIVE}
+pm: {rx_window_objects: [RX_ON_TIME, RX_EARLY, RX_LATE, RX_CORRUPT, RX_TOTAL], rx_window_interval: 60, notification_interval: 60}

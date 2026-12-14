@@ -1,0 +1,29 @@
+{
+  "fh" : {
+    "destinationMacAddress"     : "00:11:22:33:44:55",
+    "cuPlaneExternalVlanId"     :  11,
+    "MTU"                       :  1500,
+    "dynamicDecompressionDl"    :  false,
+    "dynamicCompressionUl"      :  false,
+    "bfpDecompressionIqWidthDl" :  0,
+    "bfpCompressionIqWidthUl"   :  0
+  },
+  "rf" : {
+    "bandwidth"                 : "40MHz",
+    "rfFrequency"               : "3.65178GHz",
+    "phaseCompDlEnable"         :  true,
+    "phaseCompUlEnable"         :  true,
+    "ruPortsData"               : [0, 1],
+    "ruPortsPrach"              : [2, 3]
+  },
+  "scaling" : {
+    "dlGain4AnalogRfOutput1"    : "0dB",
+    "dlGain4AnalogRfOutput2"    : "0dB"
+  },
+  "enable" : {
+    "dl1Enable"                 :  true,
+    "dl2Enable"                 :  true,
+    "ul1Enable"                 :  true,
+    "ul2Enable"                 :  true
+  }
+}
